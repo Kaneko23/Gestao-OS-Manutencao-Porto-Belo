@@ -500,6 +500,20 @@ async function renderOsList() {
     <div class="page-header">
       <div><h2>Ordens de Serviço</h2><p>${lista.length} ordens registradas no sistema</p></div>
     </div>
+
+    <div class="os-status-summary" aria-label="Resumo das ordens de serviço">
+      ${[
+        ['', 'Todas as OS', lista.length, 'total', svgCode()],
+        ['Aberta', 'Abertas', lista.filter(o => o.status === 'Aberta').length, 'open', svgPlus()],
+        ['Em Andamento', 'Em andamento', lista.filter(o => o.status === 'Em Andamento').length, 'progress', svgEye()],
+        ['Concluída', 'Concluídas', lista.filter(o => o.status === 'Concluída').length, 'done', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12 4 4L19 6"/></svg>']
+      ].map(([status, label, count, tone, icon]) => `
+        <button type="button" class="os-summary-card os-tone-${tone}" data-status-filter="${status}" aria-pressed="${!status}" onclick="selectOsStatus(this.dataset.statusFilter)">
+          <span class="os-summary-icon" aria-hidden="true">${icon}</span>
+          <span class="os-summary-copy"><span>${label}</span><strong>${count}</strong></span>
+          <span class="os-summary-link" aria-hidden="true">↗</span>
+        </button>`).join('')}
+    </div>
     
     <div class="filters-bar">
       <div class="filter-group" style="flex:2;min-width:200px">
@@ -537,17 +551,18 @@ async function renderOsList() {
       </div>
     </div>
 
-    <div class="table-wrapper">
+    <p class="os-results-count" id="os-results-count" aria-live="polite">${lista.length} de ${lista.length} ordens exibidas</p>
+    <div class="table-wrapper os-table-wrapper">
       <table id="os-table">
         <thead><tr>
           <th style="width:85px">OS Nº</th>
+          <th class="os-status-heading">Status</th>
           <th style="width:110px">Origem</th>
           <th style="width:105px">Data</th>
           <th style="min-width:140px;max-width:180px">Escola / Setor</th>
           <th style="min-width:140px;max-width:180px">Solicitante</th>
           <th style="min-width:180px;max-width:240px">Descrição do Problema</th>
           <th style="min-width:160px;max-width:220px">Materiais Gastos</th>
-          <th style="width:115px">Status</th>
           <th class="th-actions" style="width:130px;text-align:center">Ações</th>
         </tr></thead>
         <tbody>
@@ -558,13 +573,13 @@ async function renderOsList() {
     return `
             <tr class="clickable-row" onclick="navigate('os','${os.id}')" title="Clique para entrar na OS #${os.numero}" data-escola-id="${os.escola_id || ''}" data-escola-nome="${escAttr((os.escola?.nome || '').toLowerCase())}" data-desc="${desc}" data-status="${escAttr(os.status)}" data-origem="${escAttr(os.origem || 'Manual')}" data-data="${os.data_abertura}">
               <td><span class="os-badge-num">#${os.numero}</span></td>
-              <td>${os.origem === 'Formulario' ? '<span class="badge badge-ativa">Formulário</span>' : '<span class="badge badge-aberta">Manual</span>'}</td>
+              <td class="os-status-cell">${badgeStatus(os.status)}</td>
+              <td>${os.origem === 'Formulario' ? '<span class="badge badge-origem-form">Formulário</span>' : '<span class="badge badge-origem-manual">Manual</span>'}</td>
               <td>${fmt.date(os.data_abertura)}</td>
               <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escAttr(os.escola?.nome || '')}"><strong>${os.escola?.nome || '<span class="text-muted">—</span>'}</strong></td>
               <td style="max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escAttr(os.solicitante || '')}">${os.solicitante || '<span class="text-muted">—</span>'}</td>
               <td style="max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escAttr(os.descricao_problema)}">${os.descricao_problema}</td>
               <td style="max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${escAttr(matTexto)}">${matTexto}</td>
-              <td>${badgeStatus(os.status)}</td>
               <td class="td-actions-cell" onclick="event.stopPropagation()">
                 <div class="td-actions">
                   <button class="btn btn-primary btn-sm" title="Entrar na OS / Ver detalhes" onclick="navigate('os','${os.id}')" style="padding:5px 10px;font-size:12px;gap:5px">
@@ -591,7 +606,12 @@ function filterOsTable() {
   const dtIni = document.getElementById('os-filter-dt-ini').value;
   const dtFim = document.getElementById('os-filter-dt-fim').value;
 
-  document.querySelectorAll('#os-table tbody tr').forEach(tr => {
+  document.querySelectorAll('[data-status-filter]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.statusFilter === status));
+  });
+  let visible = 0;
+  const rows = document.querySelectorAll('#os-table tbody tr');
+  rows.forEach(tr => {
     const matchSearch = !search || tr.dataset.desc.includes(search) || tr.dataset.escolaNome.includes(search);
     const matchEscola = !escolaId || tr.dataset.escolaId === escolaId;
     const matchStatus = !status || tr.dataset.status === status;
@@ -600,8 +620,19 @@ function filterOsTable() {
     const matchDtIni = !dtIni || trData >= dtIni;
     const matchDtFim = !dtFim || trData <= dtFim;
 
-    tr.style.display = matchSearch && matchEscola && matchStatus && matchOrigem && matchDtIni && matchDtFim ? '' : 'none';
+    const matches = matchSearch && matchEscola && matchStatus && matchOrigem && matchDtIni && matchDtFim;
+    tr.style.display = matches ? '' : 'none';
+    if (matches) visible++;
   });
+  const count = document.getElementById('os-results-count');
+  if (count) count.textContent = `${visible} de ${rows.length} ordens exibidas`;
+}
+
+function selectOsStatus(status) {
+  const select = document.getElementById('os-filter-status');
+  if (!select) return;
+  select.value = status;
+  filterOsTable();
 }
 
 function showFormScriptModal() {
