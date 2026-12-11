@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: valid snapshot and no extraneous token
+ok 1 - valid snapshot and no extraneous token
+  ---
+  duration_ms: 1.829683
+  type: 'test'
+  ...
+# Subtest: no response is not zero satisfaction
+ok 2 - no response is not zero satisfaction
+  ---
+  duration_ms: 0.236028
+  type: 'test'
+  ...
+# Subtest: reject mismatched header
+ok 3 - reject mismatched header
+  ---
+  duration_ms: 0.332241
+  type: 'test'
+  ...
+# Subtest: reject impossible counts
+ok 4 - reject impossible counts
+  ---
+  duration_ms: 0.133107
+  type: 'test'
+  ...
+# Subtest: reject incomplete aggregate
+ok 5 - reject incomplete aggregate
+  ---
+  duration_ms: 0.158625
+  type: 'test'
+  ...
+# Subtest: reject missing configuration without network
+ok 6 - reject missing configuration without network
+  ---
+  duration_ms: 0.600848
+  type: 'test'
+  ...
+# Subtest: reject absent authorization before network
+ok 7 - reject absent authorization before network
+  ---
+  duration_ms: 0.157683
+  type: 'test'
+  ...
+# Subtest: reject non GET
+ok 8 - reject non GET
+  ---
+  duration_ms: 0.114719
+  type: 'test'
+  ...
+# Subtest: reject token denied by Supabase
+ok 9 - reject token denied by Supabase
+  ---
+  duration_ms: 0.917836
+  type: 'test'
+  ...
+# Subtest: reject unlisted user before Google
+ok 10 - reject unlisted user before Google
+  ---
+  duration_ms: 0.511035
+  type: 'test'
+  ...
+# Subtest: authorized fetch only fixed read-only scopes
+ok 11 - authorized fetch only fixed read-only scopes
+  ---
+  duration_ms: 2.908137
+  type: 'test'
+  ...
+# Subtest: upstream failure hides secrets
+ok 12 - upstream failure hides secrets
+  ---
+  duration_ms: 2.325787
+  type: 'test'
+  ...
+# Subtest: reject non-Supabase authentication origin
+ok 13 - reject non-Supabase authentication origin
+  ---
+  duration_ms: 0.097184
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 241.523928

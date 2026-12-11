@@ -129,6 +129,7 @@ function makeDemoClient() {
 }
 
 function showLogin() {
+  document.getElementById('cq-dashboard')?.replaceChildren();
   document.body.classList.remove('app-ready');
   const authScreen = document.getElementById('auth-screen');
   if (authScreen) {
@@ -469,7 +470,15 @@ async function renderDashboard() {
         </div>
       </div>
     </div>
+    <div id="cq-dashboard"></div>
   `);
+  if (typeof CQPortal_mount === 'function') {
+    CQPortal_mount(document.getElementById('cq-dashboard'), {
+      demo: demoMode,
+      isCurrent: () => document.body.classList.contains('app-ready') && !demoMode && (location.hash === '#/dashboard' || location.hash === '' || location.hash === '#/'),
+      getToken: async () => (await realSb.auth.getSession()).data?.session?.access_token
+    });
+  }
 }
 
 /* =====================================================
